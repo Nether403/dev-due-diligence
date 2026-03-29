@@ -13,7 +13,13 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  ErrorResponse,
+  GithubEvent,
+  GithubProfile,
+  GithubRepo,
+  HealthStatus,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
 import type { ErrorType } from "../custom-fetch";
@@ -92,6 +98,270 @@ export function useHealthCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get GitHub user profile
+ */
+export const getGetGithubProfileUrl = (username: string) => {
+  return `/api/github/profile/${username}`;
+};
+
+export const getGithubProfile = async (
+  username: string,
+  options?: RequestInit,
+): Promise<GithubProfile> => {
+  return customFetch<GithubProfile>(getGetGithubProfileUrl(username), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetGithubProfileQueryKey = (username: string) => {
+  return [`/api/github/profile/${username}`] as const;
+};
+
+export const getGetGithubProfileQueryOptions = <
+  TData = Awaited<ReturnType<typeof getGithubProfile>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  username: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getGithubProfile>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetGithubProfileQueryKey(username);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getGithubProfile>>
+  > = ({ signal }) => getGithubProfile(username, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!username,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getGithubProfile>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetGithubProfileQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getGithubProfile>>
+>;
+export type GetGithubProfileQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get GitHub user profile
+ */
+
+export function useGetGithubProfile<
+  TData = Awaited<ReturnType<typeof getGithubProfile>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  username: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getGithubProfile>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetGithubProfileQueryOptions(username, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get GitHub user repositories
+ */
+export const getGetGithubReposUrl = (username: string) => {
+  return `/api/github/repos/${username}`;
+};
+
+export const getGithubRepos = async (
+  username: string,
+  options?: RequestInit,
+): Promise<GithubRepo[]> => {
+  return customFetch<GithubRepo[]>(getGetGithubReposUrl(username), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetGithubReposQueryKey = (username: string) => {
+  return [`/api/github/repos/${username}`] as const;
+};
+
+export const getGetGithubReposQueryOptions = <
+  TData = Awaited<ReturnType<typeof getGithubRepos>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  username: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getGithubRepos>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetGithubReposQueryKey(username);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getGithubRepos>>> = ({
+    signal,
+  }) => getGithubRepos(username, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!username,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getGithubRepos>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetGithubReposQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getGithubRepos>>
+>;
+export type GetGithubReposQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get GitHub user repositories
+ */
+
+export function useGetGithubRepos<
+  TData = Awaited<ReturnType<typeof getGithubRepos>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  username: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getGithubRepos>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetGithubReposQueryOptions(username, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get GitHub user public events
+ */
+export const getGetGithubEventsUrl = (username: string) => {
+  return `/api/github/events/${username}`;
+};
+
+export const getGithubEvents = async (
+  username: string,
+  options?: RequestInit,
+): Promise<GithubEvent[]> => {
+  return customFetch<GithubEvent[]>(getGetGithubEventsUrl(username), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetGithubEventsQueryKey = (username: string) => {
+  return [`/api/github/events/${username}`] as const;
+};
+
+export const getGetGithubEventsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getGithubEvents>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  username: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getGithubEvents>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetGithubEventsQueryKey(username);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getGithubEvents>>> = ({
+    signal,
+  }) => getGithubEvents(username, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!username,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getGithubEvents>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetGithubEventsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getGithubEvents>>
+>;
+export type GetGithubEventsQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get GitHub user public events
+ */
+
+export function useGetGithubEvents<
+  TData = Awaited<ReturnType<typeof getGithubEvents>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  username: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getGithubEvents>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetGithubEventsQueryOptions(username, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

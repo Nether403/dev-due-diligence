@@ -8,3 +8,63 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface ErrorResponse {
+  error: string;
+}
+
+export interface GithubProfile {
+  login: string;
+  name?: string | null;
+  avatar_url: string;
+  bio?: string | null;
+  company?: string | null;
+  location?: string | null;
+  blog?: string | null;
+  email?: string | null;
+  twitter_username?: string | null;
+  public_repos: number;
+  public_gists: number;
+  followers: number;
+  following: number;
+  created_at: string;
+  updated_at: string;
+  html_url: string;
+}
+
+export type GithubRepoLicense = {
+  name: string;
+} | null;
+
+export interface GithubRepo {
+  id: number;
+  name: string;
+  full_name: string;
+  description?: string | null;
+  html_url: string;
+  language?: string | null;
+  stargazers_count: number;
+  forks_count: number;
+  open_issues_count: number;
+  watchers_count: number;
+  size: number;
+  fork: boolean;
+  archived: boolean;
+  has_readme: boolean;
+  pushed_at?: string | null;
+  created_at: string;
+  updated_at: string;
+  topics: string[];
+  license?: GithubRepoLicense;
+}
+
+export type GithubEventRepo = {
+  name: string;
+} | null;
+
+export interface GithubEvent {
+  id: string;
+  type?: string | null;
+  created_at?: string | null;
+  repo?: GithubEventRepo;
+}

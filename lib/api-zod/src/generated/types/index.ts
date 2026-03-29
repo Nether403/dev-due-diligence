@@ -6,4 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./errorResponse";
+export * from "./githubEvent";
+export * from "./githubEventRepo";
+export * from "./githubProfile";
+export * from "./githubRepo";
+export * from "./githubRepoLicense";
 export * from "./healthStatus";

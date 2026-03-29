@@ -14,3 +14,82 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary Get GitHub user profile
+ */
+export const GetGithubProfileParams = zod.object({
+  username: zod.coerce.string(),
+});
+
+export const GetGithubProfileResponse = zod.object({
+  login: zod.string(),
+  name: zod.string().nullish(),
+  avatar_url: zod.string(),
+  bio: zod.string().nullish(),
+  company: zod.string().nullish(),
+  location: zod.string().nullish(),
+  blog: zod.string().nullish(),
+  email: zod.string().nullish(),
+  twitter_username: zod.string().nullish(),
+  public_repos: zod.number(),
+  public_gists: zod.number(),
+  followers: zod.number(),
+  following: zod.number(),
+  created_at: zod.string(),
+  updated_at: zod.string(),
+  html_url: zod.string(),
+});
+
+/**
+ * @summary Get GitHub user repositories
+ */
+export const GetGithubReposParams = zod.object({
+  username: zod.coerce.string(),
+});
+
+export const GetGithubReposResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  full_name: zod.string(),
+  description: zod.string().nullish(),
+  html_url: zod.string(),
+  language: zod.string().nullish(),
+  stargazers_count: zod.number(),
+  forks_count: zod.number(),
+  open_issues_count: zod.number(),
+  watchers_count: zod.number(),
+  size: zod.number(),
+  fork: zod.boolean(),
+  archived: zod.boolean(),
+  has_readme: zod.boolean(),
+  pushed_at: zod.string().nullish(),
+  created_at: zod.string(),
+  updated_at: zod.string(),
+  topics: zod.array(zod.string()),
+  license: zod
+    .object({
+      name: zod.string(),
+    })
+    .nullish(),
+});
+export const GetGithubReposResponse = zod.array(GetGithubReposResponseItem);
+
+/**
+ * @summary Get GitHub user public events
+ */
+export const GetGithubEventsParams = zod.object({
+  username: zod.coerce.string(),
+});
+
+export const GetGithubEventsResponseItem = zod.object({
+  id: zod.string(),
+  type: zod.string().nullish(),
+  created_at: zod.string().nullish(),
+  repo: zod
+    .object({
+      name: zod.string(),
+    })
+    .nullish(),
+});
+export const GetGithubEventsResponse = zod.array(GetGithubEventsResponseItem);

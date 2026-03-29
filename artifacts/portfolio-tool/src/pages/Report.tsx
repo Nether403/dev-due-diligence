@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useRoute } from "wouter";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { ArrowLeft, Share2, AlertTriangle, Check, Search, RefreshCw, Download, Loader2 } from "lucide-react";
+import { ArrowLeft, Share2, AlertTriangle, Check, Search, RefreshCw, Download, Loader2, GitCompare } from "lucide-react";
 import { useGetGithubProfile, useGetGithubRepos, useGetGithubEvents } from "@workspace/api-client-react";
 import { getRankedRepos, getTopLanguages, getActivityData, evaluateFlags } from "@/lib/scoring";
 import { getConsistencyData, getCollaborationData, generateExecutiveSummary } from "@/lib/insights";
@@ -13,6 +13,9 @@ import { Flags } from "@/components/Flags";
 import { ExecutiveSummary } from "@/components/ExecutiveSummary";
 import { ConsistencyCard } from "@/components/ConsistencyCard";
 import { CollaborationCard } from "@/components/CollaborationCard";
+import { TechStack } from "@/components/TechStack";
+import { EcosystemCard } from "@/components/EcosystemCard";
+import { BenchmarkBadge } from "@/components/BenchmarkBadge";
 import { Button } from "@/components/ui/button";
 import { useClipboard } from "@/hooks/use-clipboard";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -138,6 +141,8 @@ export function Report() {
     }
   };
 
+  const totalStars = safeRepos.reduce((a, r) => a + (r.stargazers_count || 0), 0);
+
   return (
     <div className="min-h-screen bg-background pb-20">
       {/* Navbar */}
@@ -149,6 +154,11 @@ export function Report() {
             </Button>
           </Link>
           <div className="flex items-center gap-2">
+            <Link href={`/compare?u=${username}`} className="inline-flex">
+              <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground hover:text-foreground hidden sm:flex">
+                <GitCompare className="w-4 h-4" /> Compare
+              </Button>
+            </Link>
             <Button
               variant="outline"
               size="sm"
@@ -173,9 +183,21 @@ export function Report() {
 
       <main ref={reportRef} className="max-w-7xl mx-auto px-4 pt-8 space-y-8">
 
-        {/* Executive Summary — top of report */}
+        {/* Executive Summary */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
           <ExecutiveSummary summary={summary} />
+          {/* Benchmark badge — lazy, appears after benchmark data is ready */}
+          <div className="mt-3 px-1">
+            <BenchmarkBadge
+              username={username}
+              starsTotal={totalStars}
+              activeDays90={consistency?.activeDays90 ?? 0}
+              longestStreak={consistency?.longestStreak ?? 0}
+              followers={profile.followers ?? 0}
+              repoCount={profile.public_repos ?? 0}
+              overallScore={summary.overallScore}
+            />
+          </div>
         </motion.div>
 
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.05 }}>
@@ -185,15 +207,22 @@ export function Report() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Main Content Column */}
           <div className="lg:col-span-2 space-y-8">
+
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}>
               <h3 className="text-2xl font-bold mb-4">Technical Signals</h3>
               <Flags flags={flags} />
             </motion.div>
 
-            {/* Collaboration Signals */}
             {collaboration && (
               <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.15 }}>
                 <CollaborationCard collaboration={collaboration} />
+              </motion.div>
+            )}
+
+            {/* Tech Stack */}
+            {!reposError && safeRepos.length > 0 && (
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.18 }}>
+                <TechStack repos={safeRepos} />
               </motion.div>
             )}
 
@@ -255,10 +284,16 @@ export function Report() {
               </Card>
             </motion.div>
 
-            {/* Consistency Card */}
             {consistency && (
               <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.35 }}>
                 <ConsistencyCard consistency={consistency} />
+              </motion.div>
+            )}
+
+            {/* Organization & Ecosystem */}
+            {!reposError && (
+              <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.38 }}>
+                <EcosystemCard username={username} repos={safeRepos} />
               </motion.div>
             )}
 

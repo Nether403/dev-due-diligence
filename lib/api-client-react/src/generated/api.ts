@@ -5,24 +5,30 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
 import type {
+  BenchmarkInput,
+  BenchmarkPercentile,
   ErrorResponse,
   GithubEvent,
+  GithubOrg,
   GithubProfile,
   GithubRepo,
   HealthStatus,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -362,6 +368,266 @@ export function useGetGithubEvents<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetGithubEventsQueryOptions(username, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get GitHub user organization memberships
+ */
+export const getGetGithubOrgsUrl = (username: string) => {
+  return `/api/github/orgs/${username}`;
+};
+
+export const getGithubOrgs = async (
+  username: string,
+  options?: RequestInit,
+): Promise<GithubOrg[]> => {
+  return customFetch<GithubOrg[]>(getGetGithubOrgsUrl(username), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetGithubOrgsQueryKey = (username: string) => {
+  return [`/api/github/orgs/${username}`] as const;
+};
+
+export const getGetGithubOrgsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getGithubOrgs>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  username: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getGithubOrgs>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetGithubOrgsQueryKey(username);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getGithubOrgs>>> = ({
+    signal,
+  }) => getGithubOrgs(username, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!username,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getGithubOrgs>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetGithubOrgsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getGithubOrgs>>
+>;
+export type GetGithubOrgsQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get GitHub user organization memberships
+ */
+
+export function useGetGithubOrgs<
+  TData = Awaited<ReturnType<typeof getGithubOrgs>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  username: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getGithubOrgs>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetGithubOrgsQueryOptions(username, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Store a profile's benchmark metrics
+ */
+export const getSubmitBenchmarkUrl = () => {
+  return `/api/benchmark`;
+};
+
+export const submitBenchmark = async (
+  benchmarkInput: BenchmarkInput,
+  options?: RequestInit,
+): Promise<HealthStatus> => {
+  return customFetch<HealthStatus>(getSubmitBenchmarkUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(benchmarkInput),
+  });
+};
+
+export const getSubmitBenchmarkMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof submitBenchmark>>,
+    TError,
+    { data: BodyType<BenchmarkInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof submitBenchmark>>,
+  TError,
+  { data: BodyType<BenchmarkInput> },
+  TContext
+> => {
+  const mutationKey = ["submitBenchmark"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof submitBenchmark>>,
+    { data: BodyType<BenchmarkInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return submitBenchmark(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SubmitBenchmarkMutationResult = NonNullable<
+  Awaited<ReturnType<typeof submitBenchmark>>
+>;
+export type SubmitBenchmarkMutationBody = BodyType<BenchmarkInput>;
+export type SubmitBenchmarkMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Store a profile's benchmark metrics
+ */
+export const useSubmitBenchmark = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof submitBenchmark>>,
+    TError,
+    { data: BodyType<BenchmarkInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof submitBenchmark>>,
+  TError,
+  { data: BodyType<BenchmarkInput> },
+  TContext
+> => {
+  return useMutation(getSubmitBenchmarkMutationOptions(options));
+};
+
+/**
+ * @summary Get percentile ranking for a profile
+ */
+export const getGetBenchmarkUrl = (username: string) => {
+  return `/api/benchmark/${username}`;
+};
+
+export const getBenchmark = async (
+  username: string,
+  options?: RequestInit,
+): Promise<BenchmarkPercentile> => {
+  return customFetch<BenchmarkPercentile>(getGetBenchmarkUrl(username), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetBenchmarkQueryKey = (username: string) => {
+  return [`/api/benchmark/${username}`] as const;
+};
+
+export const getGetBenchmarkQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBenchmark>>,
+  TError = ErrorType<unknown>,
+>(
+  username: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getBenchmark>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetBenchmarkQueryKey(username);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getBenchmark>>> = ({
+    signal,
+  }) => getBenchmark(username, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!username,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getBenchmark>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetBenchmarkQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBenchmark>>
+>;
+export type GetBenchmarkQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get percentile ranking for a profile
+ */
+
+export function useGetBenchmark<
+  TData = Awaited<ReturnType<typeof getBenchmark>>,
+  TError = ErrorType<unknown>,
+>(
+  username: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getBenchmark>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetBenchmarkQueryOptions(username, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

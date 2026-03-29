@@ -156,6 +156,46 @@ export function evaluateFlags(
     flags.push({ type: 'danger', label: 'Dormant Profile', desc: 'No repository pushes in the last 6 months.' });
   }
 
-  void profile;
+  // Deeper red flag: trivial portfolio
+  const ownedRepos = repos.filter(r => !r.fork && !r.archived);
+  if (ownedRepos.length >= 5) {
+    const trivialCount = ownedRepos.filter(r =>
+      (r.stargazers_count || 0) < 5 &&
+      !r.description &&
+      (r.topics || []).length === 0
+    ).length;
+    if (trivialCount / ownedRepos.length > 0.7) {
+      flags.push({ type: 'danger', label: 'Trivial Portfolio', desc: 'Most repositories have no description, stars, or topics — may lack production-quality work.' });
+    }
+  }
+
+  // Deeper red flag: stale codebase
+  if (ownedRepos.length >= 5) {
+    const twoYearsAgo = subDays(new Date(), 730);
+    const staleCount = ownedRepos.filter(r =>
+      r.pushed_at && !isAfter(new Date(r.pushed_at), twoYearsAgo)
+    ).length;
+    if (staleCount / ownedRepos.length > 0.8) {
+      flags.push({ type: 'danger', label: 'Stale Codebase', desc: 'Over 80% of original repositories have not been updated in 2+ years.' });
+    }
+  }
+
+  // Deeper red flag: no language diversity
+  const languages = new Set(repos.filter(r => !r.fork && r.language).map(r => r.language));
+  if (ownedRepos.length >= 6 && languages.size === 1) {
+    const [onlyLang] = languages;
+    flags.push({ type: 'danger', label: 'Low Tech Diversity', desc: `All repositories use a single language (${onlyLang}). Consider broadening or check if specialisation is intentional.` });
+  } else if (languages.size >= 5) {
+    flags.push({ type: 'success', label: 'Polyglot Engineer', desc: `Uses ${languages.size} different programming languages across repositories.` });
+  }
+
+  // Positive: long-tenure contributor
+  if (profile.created_at) {
+    const yearsActive = (new Date().getTime() - new Date(profile.created_at).getTime()) / (1000 * 3600 * 24 * 365);
+    if (yearsActive >= 8) {
+      flags.push({ type: 'success', label: 'Long-Tenured Contributor', desc: `${Math.floor(yearsActive)}-year GitHub veteran with an established track record.` });
+    }
+  }
+
   return flags;
 }

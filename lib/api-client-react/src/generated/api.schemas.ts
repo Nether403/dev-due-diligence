@@ -68,3 +68,27 @@ export interface GithubEvent {
   created_at?: string | null;
   repo?: GithubEventRepo;
 }
+
+export interface GithubOrg {
+  login: string;
+  avatar_url: string;
+  description?: string | null;
+  url?: string | null;
+}
+
+export interface BenchmarkInput {
+  username: string;
+  stars_total: number;
+  active_days_90: number;
+  longest_streak: number;
+  followers: number;
+  repo_count: number;
+  overall_score: number;
+}
+
+export interface BenchmarkPercentile {
+  score_pct: number;
+  activity_pct: number;
+  stars_pct: number;
+  total_profiles: number;
+}

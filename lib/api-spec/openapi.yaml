@@ -11,6 +11,8 @@ tags:
     description: Health operations
   - name: github
     description: GitHub portfolio assessment
+  - name: benchmark
+    description: Profile benchmarking
 paths:
   /healthz:
     get:
@@ -101,6 +103,68 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /github/orgs/{username}:
+    get:
+      operationId: getGithubOrgs
+      tags: [github]
+      summary: Get GitHub user organization memberships
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of organizations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GithubOrg"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /benchmark:
+    post:
+      operationId: submitBenchmark
+      tags: [benchmark]
+      summary: Store a profile's benchmark metrics
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BenchmarkInput"
+      responses:
+        "200":
+          description: Stored successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /benchmark/{username}:
+    get:
+      operationId: getBenchmark
+      tags: [benchmark]
+      summary: Get percentile ranking for a profile
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Percentile data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BenchmarkPercentile"
 components:
   schemas:
     HealthStatus:
@@ -259,3 +323,60 @@ components:
             - name
       required:
         - id
+    GithubOrg:
+      type: object
+      properties:
+        login:
+          type: string
+        avatar_url:
+          type: string
+        description:
+          type: string
+          nullable: true
+        url:
+          type: string
+          nullable: true
+      required:
+        - login
+        - avatar_url
+    BenchmarkInput:
+      type: object
+      properties:
+        username:
+          type: string
+        stars_total:
+          type: integer
+        active_days_90:
+          type: integer
+        longest_streak:
+          type: integer
+        followers:
+          type: integer
+        repo_count:
+          type: integer
+        overall_score:
+          type: integer
+      required:
+        - username
+        - stars_total
+        - active_days_90
+        - longest_streak
+        - followers
+        - repo_count
+        - overall_score
+    BenchmarkPercentile:
+      type: object
+      properties:
+        score_pct:
+          type: integer
+        activity_pct:
+          type: integer
+        stars_pct:
+          type: integer
+        total_profiles:
+          type: integer
+      required:
+        - score_pct
+        - activity_pct
+        - stars_pct
+        - total_profiles

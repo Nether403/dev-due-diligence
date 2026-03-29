@@ -93,3 +93,49 @@ export const GetGithubEventsResponseItem = zod.object({
     .nullish(),
 });
 export const GetGithubEventsResponse = zod.array(GetGithubEventsResponseItem);
+
+/**
+ * @summary Get GitHub user organization memberships
+ */
+export const GetGithubOrgsParams = zod.object({
+  username: zod.coerce.string(),
+});
+
+export const GetGithubOrgsResponseItem = zod.object({
+  login: zod.string(),
+  avatar_url: zod.string(),
+  description: zod.string().nullish(),
+  url: zod.string().nullish(),
+});
+export const GetGithubOrgsResponse = zod.array(GetGithubOrgsResponseItem);
+
+/**
+ * @summary Store a profile's benchmark metrics
+ */
+export const SubmitBenchmarkBody = zod.object({
+  username: zod.string(),
+  stars_total: zod.number(),
+  active_days_90: zod.number(),
+  longest_streak: zod.number(),
+  followers: zod.number(),
+  repo_count: zod.number(),
+  overall_score: zod.number(),
+});
+
+export const SubmitBenchmarkResponse = zod.object({
+  status: zod.string(),
+});
+
+/**
+ * @summary Get percentile ranking for a profile
+ */
+export const GetBenchmarkParams = zod.object({
+  username: zod.coerce.string(),
+});
+
+export const GetBenchmarkResponse = zod.object({
+  score_pct: zod.number(),
+  activity_pct: zod.number(),
+  stars_pct: zod.number(),
+  total_profiles: zod.number(),
+});

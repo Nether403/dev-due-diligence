@@ -127,4 +127,19 @@ router.get("/github/events/:username", async (req, res) => {
   }
 });
 
+router.get("/github/orgs/:username", async (req, res) => {
+  const { username } = req.params;
+  try {
+    const response = await fetch(`${GITHUB_API}/users/${username}/orgs?per_page=30`, {
+      headers: githubHeaders,
+    });
+    if (handleGithubStatus(response.status, req, res)) return;
+    const data = await response.json();
+    res.json(data);
+  } catch (err) {
+    req.log.error({ err }, "Failed to fetch GitHub orgs");
+    res.status(502).json({ error: "Failed to reach GitHub API" });
+  }
+});
+
 export default router;

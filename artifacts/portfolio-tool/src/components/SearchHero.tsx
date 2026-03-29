@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
-import { Search, Github, ArrowRight, AlertCircle } from "lucide-react";
+import { useLocation, Link } from "wouter";
+import { Search, Github, ArrowRight, AlertCircle, GitCompare } from "lucide-react";
 import { motion } from "framer-motion";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
@@ -138,9 +138,15 @@ export function SearchHero() {
           )}
         </form>
 
-        <p className="text-xs text-muted-foreground/50 mt-4">
-          Powered by public GitHub APIs. Evaluates repos, code presence, and activity history.
-        </p>
+        <div className="flex items-center justify-center gap-6 mt-4">
+          <p className="text-xs text-muted-foreground/50">
+            Powered by public GitHub APIs. Evaluates repos, code presence, and activity history.
+          </p>
+          <Link href="/compare" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground/70 hover:text-primary transition-colors">
+            <GitCompare className="w-3.5 h-3.5" />
+            Compare profiles
+          </Link>
+        </div>
       </motion.div>
     </div>
   );

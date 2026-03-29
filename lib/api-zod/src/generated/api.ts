@@ -62,7 +62,7 @@ export const GetGithubReposResponseItem = zod.object({
   size: zod.number(),
   fork: zod.boolean(),
   archived: zod.boolean(),
-  has_readme: zod.boolean(),
+  has_readme: zod.boolean().nullable(),
   pushed_at: zod.string().nullish(),
   created_at: zod.string(),
   updated_at: zod.string(),

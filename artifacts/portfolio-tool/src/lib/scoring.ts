@@ -33,8 +33,8 @@ export function calculateRepoScore(repo: GithubRepo): number {
   score += Math.min((repo.stargazers_count || 0) * 5, 40);
   score += Math.min((repo.forks_count || 0) * 3, 20);
   
-  // Documentation
-  if (repo.has_readme) score += 20;
+  // Documentation (null means unchecked — no penalty, no bonus)
+  if (repo.has_readme === true) score += 20;
   if (repo.description && repo.description.length > 10) score += 10;
   
   // Recency
@@ -130,15 +130,16 @@ export function evaluateFlags(
   }
 
   const totalStars = repos.reduce((acc, r) => acc + (r.stargazers_count || 0), 0);
-  const reposWithReadme = repos.filter(r => r.has_readme).length;
+  const checkedRepos = repos.filter(r => r.has_readme !== null);
+  const reposWithReadme = checkedRepos.filter(r => r.has_readme).length;
   const isForkCount = repos.filter(r => r.fork).length;
 
   if (totalStars > 100) {
     flags.push({ type: 'success', label: 'Strong Open Source Impact', desc: `${totalStars} total stars across repositories.` });
   }
 
-  if (repos.length > 0 && (reposWithReadme / repos.length) > 0.7) {
-    flags.push({ type: 'success', label: 'Well-Documented', desc: '>70% of repositories have READMEs.' });
+  if (checkedRepos.length > 0 && (reposWithReadme / checkedRepos.length) > 0.7) {
+    flags.push({ type: 'success', label: 'Well-Documented', desc: '>70% of checked repositories have READMEs.' });
   }
 
   if (repos.length === 0) {

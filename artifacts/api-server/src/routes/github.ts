@@ -43,21 +43,35 @@ async function withConcurrency<T, U>(
   return results;
 }
 
+function handleGithubStatus(
+  status: number,
+  req: { log: { error: (data: unknown, msg: string) => void } },
+  res: { status: (code: number) => { json: (body: unknown) => void } },
+): boolean {
+  if (status === 404) {
+    res.status(404).json({ error: "GitHub user not found" });
+    return true;
+  }
+  if (status === 403 || status === 429) {
+    req.log.error({ status }, "GitHub API rate limit exceeded");
+    res.status(429).json({ error: "GitHub API rate limit exceeded. Add a GITHUB_TOKEN environment variable to increase limits." });
+    return true;
+  }
+  if (!String(status).startsWith("2")) {
+    req.log.error({ status }, "GitHub API error");
+    res.status(502).json({ error: `GitHub API error (${status})` });
+    return true;
+  }
+  return false;
+}
+
 router.get("/github/profile/:username", async (req, res) => {
   const { username } = req.params;
   try {
     const response = await fetch(`${GITHUB_API}/users/${username}`, {
       headers: githubHeaders,
     });
-    if (response.status === 404) {
-      res.status(404).json({ error: "GitHub user not found" });
-      return;
-    }
-    if (!response.ok) {
-      req.log.error({ status: response.status }, "GitHub API error");
-      res.status(502).json({ error: "GitHub API error" });
-      return;
-    }
+    if (handleGithubStatus(response.status, req, res)) return;
     const data = await response.json();
     res.json(data);
   } catch (err) {
@@ -73,15 +87,7 @@ router.get("/github/repos/:username", async (req, res) => {
       `${GITHUB_API}/users/${username}/repos?per_page=100&sort=pushed&direction=desc`,
       { headers: githubHeaders },
     );
-    if (response.status === 404) {
-      res.status(404).json({ error: "GitHub user not found" });
-      return;
-    }
-    if (!response.ok) {
-      req.log.error({ status: response.status }, "GitHub API error");
-      res.status(502).json({ error: "GitHub API error" });
-      return;
-    }
+    if (handleGithubStatus(response.status, req, res)) return;
     const repos = (await response.json()) as Record<string, unknown>[];
 
     const checkLimit = 20;
@@ -95,7 +101,7 @@ router.get("/github/repos/:username", async (req, res) => {
 
     const enriched = repos.map((repo, i) => ({
       ...repo,
-      has_readme: i < checkLimit ? hasReadmeFlags[i] : false,
+      has_readme: i < checkLimit ? hasReadmeFlags[i] : null,
     }));
 
     res.json(enriched);
@@ -112,15 +118,7 @@ router.get("/github/events/:username", async (req, res) => {
       `${GITHUB_API}/users/${username}/events/public?per_page=100`,
       { headers: githubHeaders },
     );
-    if (response.status === 404) {
-      res.status(404).json({ error: "GitHub user not found" });
-      return;
-    }
-    if (!response.ok) {
-      req.log.error({ status: response.status }, "GitHub API error");
-      res.status(502).json({ error: "GitHub API error" });
-      return;
-    }
+    if (handleGithubStatus(response.status, req, res)) return;
     const data = await response.json();
     res.json(data);
   } catch (err) {

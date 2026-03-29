@@ -50,7 +50,7 @@ export interface GithubRepo {
   size: number;
   fork: boolean;
   archived: boolean;
-  has_readme: boolean;
+  has_readme: boolean | null;
   pushed_at?: string | null;
   created_at: string;
   updated_at: string;

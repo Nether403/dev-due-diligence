@@ -4,15 +4,14 @@ const router: IRouter = Router();
 
 const GITHUB_API = "https://api.github.com";
 
-const githubHeaders: HeadersInit = {
+const githubHeaders: Record<string, string> = {
   Accept: "application/vnd.github+json",
   "X-GitHub-Api-Version": "2022-11-28",
   "User-Agent": "portfolio-due-diligence-tool",
 };
 
 if (process.env.GITHUB_TOKEN) {
-  (githubHeaders as Record<string, string>)["Authorization"] =
-    `Bearer ${process.env.GITHUB_TOKEN}`;
+  githubHeaders["Authorization"] = `Bearer ${process.env.GITHUB_TOKEN}`;
 }
 
 router.get("/github/profile/:username", async (req, res) => {
@@ -54,14 +53,20 @@ router.get("/github/repos/:username", async (req, res) => {
       res.status(502).json({ error: "GitHub API error" });
       return;
     }
-    const repos: Record<string, unknown>[] = await response.json();
+    const repos = (await response.json()) as Record<string, unknown>[];
 
-    const enriched = repos.map((repo) => ({
-      ...repo,
-      has_readme:
-        repo.description !== null &&
-        (repo.description as string).length > 0,
-    }));
+    const enriched = repos.map((repo) => {
+      const sizeKb = typeof repo.size === "number" ? repo.size : 0;
+      const hasDescription =
+        typeof repo.description === "string" &&
+        (repo.description as string).trim().length > 0;
+      const hasTopic =
+        Array.isArray(repo.topics) && (repo.topics as string[]).length > 0;
+      return {
+        ...repo,
+        has_readme: hasDescription || hasTopic || sizeKb > 5,
+      };
+    });
 
     res.json(enriched);
   } catch (err) {

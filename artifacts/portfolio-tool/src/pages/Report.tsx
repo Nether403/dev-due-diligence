@@ -17,9 +17,9 @@ export function Report() {
   const username = params?.username || "";
   const { copied, copy } = useClipboard();
 
-  const { data: profile, isLoading: isProfileLoading, isError: isProfileError } = useGetGithubProfile(username, { query: { retry: false } });
-  const { data: repos, isLoading: isReposLoading } = useGetGithubRepos(username, { query: { retry: false } });
-  const { data: events, isLoading: isEventsLoading } = useGetGithubEvents(username, { query: { retry: false } });
+  const { data: profile, isLoading: isProfileLoading, isError: isProfileError } = useGetGithubProfile(username);
+  const { data: repos, isLoading: isReposLoading } = useGetGithubRepos(username);
+  const { data: events, isLoading: isEventsLoading } = useGetGithubEvents(username);
 
   const isLoading = isProfileLoading || isReposLoading || isEventsLoading;
   

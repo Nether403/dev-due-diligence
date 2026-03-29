@@ -1,7 +1,7 @@
 import { useRoute } from "wouter";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { ArrowLeft, Share2, AlertTriangle, Check, Search } from "lucide-react";
+import { ArrowLeft, Share2, AlertTriangle, Check, Search, RefreshCw } from "lucide-react";
 import { useGetGithubProfile, useGetGithubRepos, useGetGithubEvents } from "@workspace/api-client-react";
 import { getRankedRepos, getTopLanguages, getActivityData, evaluateFlags } from "@/lib/scoring";
 import { ProfileCard } from "@/components/ProfileCard";
@@ -17,9 +17,23 @@ export function Report() {
   const username = params?.username || "";
   const { copied, copy } = useClipboard();
 
-  const { data: profile, isLoading: isProfileLoading, isError: isProfileError } = useGetGithubProfile(username);
-  const { data: repos, isLoading: isReposLoading } = useGetGithubRepos(username);
-  const { data: events, isLoading: isEventsLoading } = useGetGithubEvents(username);
+  const {
+    data: profile,
+    isLoading: isProfileLoading,
+    isError: isProfileError,
+  } = useGetGithubProfile(username);
+  const {
+    data: repos,
+    isLoading: isReposLoading,
+    isError: isReposError,
+    refetch: refetchRepos,
+  } = useGetGithubRepos(username);
+  const {
+    data: events,
+    isLoading: isEventsLoading,
+    isError: isEventsError,
+    refetch: refetchEvents,
+  } = useGetGithubEvents(username);
 
   const isLoading = isProfileLoading || isReposLoading || isEventsLoading;
   
@@ -55,13 +69,15 @@ export function Report() {
     );
   }
 
-  const safeRepos = repos || [];
-  const safeEvents = events || [];
+  const reposError = isReposError;
+  const eventsError = isEventsError;
+  const safeRepos = repos ?? [];
+  const safeEvents = events ?? [];
 
-  const rankedRepos = getRankedRepos(safeRepos);
-  const topLanguages = getTopLanguages(safeRepos);
-  const activityData = getActivityData(safeEvents);
-  const flags = evaluateFlags(profile, safeRepos, safeEvents);
+  const rankedRepos = reposError ? [] : getRankedRepos(safeRepos);
+  const topLanguages = reposError ? [] : getTopLanguages(safeRepos);
+  const activityData = eventsError ? [] : getActivityData(safeEvents);
+  const flags = evaluateFlags(profile, reposError ? null : safeRepos, eventsError ? null : safeEvents);
 
   const handleShare = () => {
     copy(window.location.href);
@@ -106,7 +122,15 @@ export function Report() {
                 <span className="text-sm text-muted-foreground">Ranked by code quality algorithm</span>
               </div>
               
-              {rankedRepos.length > 0 ? (
+              {reposError ? (
+                <div className="glass-panel p-8 text-center rounded-2xl">
+                  <AlertTriangle className="w-8 h-8 text-destructive mx-auto mb-3" />
+                  <p className="text-muted-foreground mb-4">Failed to load repositories. This may be due to GitHub rate limits.</p>
+                  <Button variant="outline" size="sm" onClick={() => refetchRepos()} className="gap-2">
+                    <RefreshCw className="w-4 h-4" /> Retry
+                  </Button>
+                </div>
+              ) : rankedRepos.length > 0 ? (
                 <div className="grid sm:grid-cols-2 gap-4">
                   {rankedRepos.map((repo, i) => (
                     <motion.div 
@@ -135,7 +159,17 @@ export function Report() {
                   <CardTitle>90-Day Activity</CardTitle>
                 </CardHeader>
                 <CardContent className="px-2">
-                  <ActivityChart data={activityData} />
+                  {eventsError ? (
+                    <div className="flex flex-col items-center py-8 gap-3">
+                      <AlertTriangle className="w-6 h-6 text-destructive" />
+                      <p className="text-sm text-muted-foreground text-center">Activity data unavailable</p>
+                      <Button variant="outline" size="sm" onClick={() => refetchEvents()} className="gap-2 text-xs">
+                        <RefreshCw className="w-3 h-3" /> Retry
+                      </Button>
+                    </div>
+                  ) : (
+                    <ActivityChart data={activityData} />
+                  )}
                 </CardContent>
               </Card>
             </motion.div>
@@ -146,7 +180,11 @@ export function Report() {
                   <CardTitle>Language Map</CardTitle>
                 </CardHeader>
                 <CardContent className="relative pb-8">
-                  <LanguageDistribution data={topLanguages} />
+                  {reposError ? (
+                    <p className="text-sm text-muted-foreground text-center py-8">Language data unavailable</p>
+                  ) : (
+                    <LanguageDistribution data={topLanguages} />
+                  )}
                 </CardContent>
               </Card>
             </motion.div>

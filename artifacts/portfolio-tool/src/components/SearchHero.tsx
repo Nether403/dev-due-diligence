@@ -1,35 +1,63 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Search, Github, ArrowRight } from "lucide-react";
+import { Search, Github, ArrowRight, AlertCircle } from "lucide-react";
 import { motion } from "framer-motion";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 
+const GITHUB_USERNAME_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
+
+function extractUsername(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  try {
+    if (trimmed.includes("github.com")) {
+      const url = new URL(
+        trimmed.startsWith("http") ? trimmed : `https://${trimmed}`,
+      );
+      if (url.hostname !== "github.com" && url.hostname !== "www.github.com") {
+        return null;
+      }
+      const parts = url.pathname.split("/").filter(Boolean);
+      if (parts.length === 0) return null;
+      return parts[0];
+    }
+  } catch {
+    // not a URL — fall through to username check
+  }
+
+  return trimmed;
+}
+
 export function SearchHero() {
   const [, setLocation] = useLocation();
   const [input, setInput] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim()) return;
-    
-    setIsSubmitting(true);
-    // Parse URL if pasted
-    let username = input.trim();
-    try {
-      if (username.includes("github.com/")) {
-        const url = new URL(username.startsWith("http") ? username : `https://${username}`);
-        const parts = url.pathname.split("/").filter(Boolean);
-        if (parts.length > 0) username = parts[0];
-      }
-    } catch (e) {
-      // Ignore URL parse error, treat as raw username
+    setError(null);
+
+    const username = extractUsername(input);
+
+    if (!username) {
+      setError("Please enter a valid GitHub username or profile URL.");
+      return;
     }
 
+    if (!GITHUB_USERNAME_RE.test(username)) {
+      setError(
+        "That doesn't look like a valid GitHub username. Usernames can only contain letters, numbers, and hyphens.",
+      );
+      return;
+    }
+
+    setIsSubmitting(true);
     setTimeout(() => {
       setLocation(`/report/${username}`);
-    }, 400); // Slight delay for animation
+    }, 300);
   };
 
   return (
@@ -67,13 +95,16 @@ export function SearchHero() {
 
         <form onSubmit={handleSubmit} className="mt-10 max-w-xl mx-auto relative group">
           <div className="absolute inset-0 bg-primary/20 rounded-2xl blur-xl group-focus-within:bg-primary/30 transition-all duration-500 opacity-50" />
-          <div className="relative flex items-center glass-panel rounded-2xl p-2 pl-4 focus-within:border-primary/50 transition-colors">
+          <div className={`relative flex items-center glass-panel rounded-2xl p-2 pl-4 transition-colors ${error ? "border-red-500/50" : "focus-within:border-primary/50"}`}>
             <Search className="w-6 h-6 text-muted-foreground" />
             <Input
               type="text"
               placeholder="username or github.com/username"
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => {
+                setInput(e.target.value);
+                if (error) setError(null);
+              }}
               className="border-0 bg-transparent shadow-none focus-visible:ring-0 text-lg h-14 placeholder:text-muted-foreground/70"
             />
             <Button 
@@ -94,7 +125,22 @@ export function SearchHero() {
               )}
             </Button>
           </div>
+
+          {error && (
+            <motion.div
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex items-center gap-2 mt-3 text-sm text-red-400 text-left px-2"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              {error}
+            </motion.div>
+          )}
         </form>
+
+        <p className="text-xs text-muted-foreground/50 mt-4">
+          Powered by public GitHub APIs. Evaluates repos, code presence, and activity history.
+        </p>
       </motion.div>
     </div>
   );

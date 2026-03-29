@@ -104,21 +104,34 @@ export function getActivityData(events: GithubEvent[]) {
   return Object.entries(data).map(([date, count]) => ({ date, count }));
 }
 
-export function evaluateFlags(profile: GithubProfile, repos: GithubRepo[], events: GithubEvent[]): Flag[] {
+export function evaluateFlags(
+  profile: GithubProfile,
+  repos: GithubRepo[] | null,
+  events: GithubEvent[] | null,
+): Flag[] {
   const flags: Flag[] = [];
-  
-  const pushEvents = events.filter(e => e.type === 'PushEvent' || e.type === 'PullRequestEvent');
+
+  if (events === null) {
+    flags.push({ type: 'danger', label: 'Activity Data Unavailable', desc: 'Could not retrieve recent event data from GitHub.' });
+  } else {
+    const pushEvents = events.filter(e => e.type === 'PushEvent' || e.type === 'PullRequestEvent');
+    if (pushEvents.length > 30) {
+      flags.push({ type: 'success', label: 'Highly Active', desc: `${pushEvents.length} contributions in public repos recently.` });
+    } else if (pushEvents.length > 5) {
+      flags.push({ type: 'success', label: 'Active Contributor', desc: 'Consistent recent public activity.' });
+    } else {
+      flags.push({ type: 'danger', label: 'Low Recent Activity', desc: 'Fewer than 5 public contributions visible in the event window.' });
+    }
+  }
+
+  if (repos === null) {
+    flags.push({ type: 'danger', label: 'Repository Data Unavailable', desc: 'Could not retrieve repository data from GitHub.' });
+    return flags;
+  }
+
   const totalStars = repos.reduce((acc, r) => acc + (r.stargazers_count || 0), 0);
-  const totalForks = repos.reduce((acc, r) => acc + (r.forks_count || 0), 0);
   const reposWithReadme = repos.filter(r => r.has_readme).length;
   const isForkCount = repos.filter(r => r.fork).length;
-  
-  // Greens
-  if (pushEvents.length > 30) {
-    flags.push({ type: 'success', label: 'Highly Active', desc: `${pushEvents.length} contributions in public repos recently.` });
-  } else if (pushEvents.length > 5) {
-    flags.push({ type: 'success', label: 'Active Contributor', desc: 'Consistent recent public activity.' });
-  }
 
   if (totalStars > 100) {
     flags.push({ type: 'success', label: 'Strong Open Source Impact', desc: `${totalStars} total stars across repositories.` });
@@ -128,7 +141,6 @@ export function evaluateFlags(profile: GithubProfile, repos: GithubRepo[], event
     flags.push({ type: 'success', label: 'Well-Documented', desc: '>70% of repositories have READMEs.' });
   }
 
-  // Reds
   if (repos.length === 0) {
     flags.push({ type: 'danger', label: 'No Public Repos', desc: 'Cannot assess code quality without public repositories.' });
   } else if (isForkCount / repos.length > 0.6) {
@@ -143,5 +155,6 @@ export function evaluateFlags(profile: GithubProfile, repos: GithubRepo[], event
     flags.push({ type: 'danger', label: 'Dormant Profile', desc: 'No repository pushes in the last 6 months.' });
   }
 
+  void profile;
   return flags;
 }

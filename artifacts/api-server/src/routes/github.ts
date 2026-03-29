@@ -14,6 +14,35 @@ if (process.env.GITHUB_TOKEN) {
   githubHeaders["Authorization"] = `Bearer ${process.env.GITHUB_TOKEN}`;
 }
 
+async function checkReadme(owner: string, repo: string): Promise<boolean> {
+  try {
+    const r = await fetch(`${GITHUB_API}/repos/${owner}/${repo}/readme`, {
+      headers: { ...githubHeaders, Accept: "application/vnd.github.object+json" },
+    });
+    return r.status === 200;
+  } catch {
+    return false;
+  }
+}
+
+async function withConcurrency<T, U>(
+  items: T[],
+  concurrency: number,
+  fn: (item: T) => Promise<U>,
+): Promise<U[]> {
+  const results: U[] = new Array(items.length);
+  let idx = 0;
+  async function worker() {
+    while (idx < items.length) {
+      const i = idx++;
+      results[i] = await fn(items[i]);
+    }
+  }
+  const workers = Array.from({ length: Math.min(concurrency, items.length) }, worker);
+  await Promise.all(workers);
+  return results;
+}
+
 router.get("/github/profile/:username", async (req, res) => {
   const { username } = req.params;
   try {
@@ -55,18 +84,19 @@ router.get("/github/repos/:username", async (req, res) => {
     }
     const repos = (await response.json()) as Record<string, unknown>[];
 
-    const enriched = repos.map((repo) => {
-      const sizeKb = typeof repo.size === "number" ? repo.size : 0;
-      const hasDescription =
-        typeof repo.description === "string" &&
-        (repo.description as string).trim().length > 0;
-      const hasTopic =
-        Array.isArray(repo.topics) && (repo.topics as string[]).length > 0;
-      return {
-        ...repo,
-        has_readme: hasDescription || hasTopic || sizeKb > 5,
-      };
-    });
+    const checkLimit = 20;
+    const toCheck = repos.slice(0, checkLimit);
+    const hasReadmeFlags = await withConcurrency(toCheck, 5, (repo) =>
+      checkReadme(
+        username,
+        typeof repo.name === "string" ? repo.name : String(repo.name),
+      ),
+    );
+
+    const enriched = repos.map((repo, i) => ({
+      ...repo,
+      has_readme: i < checkLimit ? hasReadmeFlags[i] : false,
+    }));
 
     res.json(enriched);
   } catch (err) {

@@ -1,13 +1,18 @@
+import { useRef, useState } from "react";
 import { useRoute } from "wouter";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { ArrowLeft, Share2, AlertTriangle, Check, Search, RefreshCw } from "lucide-react";
+import { ArrowLeft, Share2, AlertTriangle, Check, Search, RefreshCw, Download, Loader2 } from "lucide-react";
 import { useGetGithubProfile, useGetGithubRepos, useGetGithubEvents } from "@workspace/api-client-react";
 import { getRankedRepos, getTopLanguages, getActivityData, evaluateFlags } from "@/lib/scoring";
+import { getConsistencyData, getCollaborationData, generateExecutiveSummary } from "@/lib/insights";
 import { ProfileCard } from "@/components/ProfileCard";
 import { RepoCard } from "@/components/RepoCard";
 import { ActivityChart, LanguageDistribution } from "@/components/Charts";
 import { Flags } from "@/components/Flags";
+import { ExecutiveSummary } from "@/components/ExecutiveSummary";
+import { ConsistencyCard } from "@/components/ConsistencyCard";
+import { CollaborationCard } from "@/components/CollaborationCard";
 import { Button } from "@/components/ui/button";
 import { useClipboard } from "@/hooks/use-clipboard";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -16,6 +21,8 @@ export function Report() {
   const [, params] = useRoute("/report/:username");
   const username = params?.username || "";
   const { copied, copy } = useClipboard();
+  const reportRef = useRef<HTMLDivElement>(null);
+  const [isExporting, setIsExporting] = useState(false);
 
   const {
     data: profile,
@@ -36,7 +43,7 @@ export function Report() {
   } = useGetGithubEvents(username);
 
   const isLoading = isProfileLoading || isReposLoading || isEventsLoading;
-  
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center">
@@ -57,8 +64,8 @@ export function Report() {
           <div className="w-16 h-16 bg-destructive/10 text-destructive rounded-2xl flex items-center justify-center mx-auto mb-6">
             <AlertTriangle className="w-8 h-8" />
           </div>
-          <h2 className="text-2xl font-bold mb-2">User not found</h2>
-          <p className="text-muted-foreground mb-8">We couldn't find a GitHub user with the handle "{username}".</p>
+          <h2 className="text-2xl font-bold mb-2">Profile unavailable</h2>
+          <p className="text-muted-foreground mb-8">Could not load "{username}". The user may not exist, or GitHub rate limits may be temporarily exceeded.</p>
           <Link href="/" className="inline-flex">
             <Button size="lg" className="w-full">
               <Search className="w-4 h-4 mr-2" /> Try another search
@@ -79,8 +86,56 @@ export function Report() {
   const activityData = eventsError ? [] : getActivityData(safeEvents);
   const flags = evaluateFlags(profile, reposError ? null : safeRepos, eventsError ? null : safeEvents);
 
+  const consistency = eventsError ? null : getConsistencyData(safeEvents, username);
+  const collaboration = eventsError ? null : getCollaborationData(safeEvents, username);
+  const summary = generateExecutiveSummary(
+    profile,
+    reposError ? null : safeRepos,
+    eventsError ? null : safeEvents,
+    consistency,
+    collaboration,
+  );
+
   const handleShare = () => {
     copy(window.location.href);
+  };
+
+  const handleExportPDF = async () => {
+    if (!reportRef.current || isExporting) return;
+    setIsExporting(true);
+    try {
+      const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
+        import("html2canvas"),
+        import("jspdf"),
+      ]);
+
+      const canvas = await html2canvas(reportRef.current, {
+        scale: 1.5,
+        useCORS: true,
+        backgroundColor: "#0a0a0f",
+        logging: false,
+      });
+
+      const imgData = canvas.toDataURL("image/jpeg", 0.92);
+      const pdf = new jsPDF({ orientation: "portrait", unit: "px", format: "a4" });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const imgW = pageW;
+      const imgH = (canvas.height / canvas.width) * imgW;
+      let yOffset = 0;
+
+      while (yOffset < imgH) {
+        if (yOffset > 0) pdf.addPage();
+        pdf.addImage(imgData, "JPEG", 0, -yOffset, imgW, imgH);
+        yOffset += pageH;
+      }
+
+      pdf.save(`github-report-${username}.pdf`);
+    } catch (err) {
+      console.error("PDF export failed", err);
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   return (
@@ -93,16 +148,37 @@ export function Report() {
               <ArrowLeft className="w-4 h-4" /> Analyze Another
             </Button>
           </Link>
-          <Button variant="outline" size="sm" onClick={handleShare} className="gap-2 bg-secondary/50 border-white/10">
-            {copied ? <Check className="w-4 h-4 text-success" /> : <Share2 className="w-4 h-4" />}
-            {copied ? "Copied Link" : "Share Report"}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportPDF}
+              disabled={isExporting}
+              className="gap-2 bg-secondary/50 border-white/10"
+            >
+              {isExporting ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4" />
+              )}
+              {isExporting ? "Exporting…" : "Export PDF"}
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleShare} className="gap-2 bg-secondary/50 border-white/10">
+              {copied ? <Check className="w-4 h-4 text-success" /> : <Share2 className="w-4 h-4" />}
+              {copied ? "Copied Link" : "Share Report"}
+            </Button>
+          </div>
         </div>
       </nav>
 
-      <main className="max-w-7xl mx-auto px-4 pt-8 space-y-8">
-        
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+      <main ref={reportRef} className="max-w-7xl mx-auto px-4 pt-8 space-y-8">
+
+        {/* Executive Summary — top of report */}
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+          <ExecutiveSummary summary={summary} />
+        </motion.div>
+
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.05 }}>
           <ProfileCard profile={profile} />
         </motion.div>
 
@@ -110,18 +186,23 @@ export function Report() {
           {/* Main Content Column */}
           <div className="lg:col-span-2 space-y-8">
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}>
-              <h3 className="text-2xl font-bold mb-4 flex items-center gap-2">
-                Technical Signals
-              </h3>
+              <h3 className="text-2xl font-bold mb-4">Technical Signals</h3>
               <Flags flags={flags} />
             </motion.div>
+
+            {/* Collaboration Signals */}
+            {collaboration && (
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.15 }}>
+                <CollaborationCard collaboration={collaboration} />
+              </motion.div>
+            )}
 
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }}>
               <div className="flex items-end justify-between mb-4">
                 <h3 className="text-2xl font-bold">Top Repositories</h3>
                 <span className="text-sm text-muted-foreground">Ranked by code quality algorithm</span>
               </div>
-              
+
               {reposError ? (
                 <div className="glass-panel p-8 text-center rounded-2xl">
                   <AlertTriangle className="w-8 h-8 text-destructive mx-auto mb-3" />
@@ -133,11 +214,11 @@ export function Report() {
               ) : rankedRepos.length > 0 ? (
                 <div className="grid sm:grid-cols-2 gap-4">
                   {rankedRepos.map((repo, i) => (
-                    <motion.div 
+                    <motion.div
                       key={repo.id}
                       initial={{ opacity: 0, scale: 0.95 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      transition={{ duration: 0.3, delay: 0.2 + (i * 0.05) }}
+                      transition={{ duration: 0.3, delay: 0.2 + i * 0.05 }}
                     >
                       <RepoCard repo={repo} />
                     </motion.div>
@@ -173,6 +254,13 @@ export function Report() {
                 </CardContent>
               </Card>
             </motion.div>
+
+            {/* Consistency Card */}
+            {consistency && (
+              <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.35 }}>
+                <ConsistencyCard consistency={consistency} />
+              </motion.div>
+            )}
 
             <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.4 }}>
               <Card className="glass-panel relative">

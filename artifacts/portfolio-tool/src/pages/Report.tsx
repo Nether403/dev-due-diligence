@@ -191,7 +191,7 @@ export function Report() {
             <BenchmarkBadge
               username={username}
               starsTotal={totalStars}
-              activeDays90={consistency?.activeDays90 ?? 0}
+              activeDays90={consistency?.activeDays365 ?? 0}
               longestStreak={consistency?.longestStreak ?? 0}
               followers={profile.followers ?? 0}
               repoCount={profile.public_repos ?? 0}
@@ -266,7 +266,7 @@ export function Report() {
             <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.3 }}>
               <Card className="glass-panel overflow-hidden relative">
                 <CardHeader>
-                  <CardTitle>90-Day Activity</CardTitle>
+                  <CardTitle>12-Month Activity</CardTitle>
                 </CardHeader>
                 <CardContent className="px-2">
                   {eventsError ? (

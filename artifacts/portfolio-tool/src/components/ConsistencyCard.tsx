@@ -31,8 +31,8 @@ export function ConsistencyCard({ consistency }: Props) {
           <StatPill
             icon={<Calendar className="w-3.5 h-3.5" />}
             label="Active Days"
-            value={`${consistency.activeDays90}`}
-            sub="/ 90 days"
+            value={`${consistency.activeDays365}`}
+            sub="/ 365 days"
           />
           <StatPill
             icon={<Flame className="w-3.5 h-3.5" />}
@@ -48,10 +48,10 @@ export function ConsistencyCard({ consistency }: Props) {
           />
         </div>
 
-        {/* 13-week bar chart */}
+        {/* 52-week bar chart */}
         <div>
-          <p className="text-xs text-muted-foreground mb-2">Weekly activity (13 weeks)</p>
-          <div className="flex items-end gap-1 h-14">
+          <p className="text-xs text-muted-foreground mb-2">Weekly activity (12 months)</p>
+          <div className="flex items-end gap-[2px] h-14">
             {consistency.weeklyData.map((w, i) => {
               const heightPct = maxWeek > 0 ? (w.count / maxWeek) * 100 : 0;
               return (

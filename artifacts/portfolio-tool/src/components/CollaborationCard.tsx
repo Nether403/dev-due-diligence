@@ -79,7 +79,7 @@ export function CollaborationCard({ collaboration }: Props) {
 
       {total === 0 && (
         <p className="text-xs text-muted-foreground/60 text-center py-1">
-          No collaboration events in the public event window (last 90 days).
+          No collaboration events in the available public event window (last 12 months).
         </p>
       )}
     </div>

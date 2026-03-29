@@ -2,7 +2,7 @@ import { GithubProfile, GithubRepo, GithubEvent } from "@workspace/api-client-re
 import { format, subDays } from "date-fns";
 
 export interface ConsistencyData {
-  activeDays90: number;
+  activeDays365: number;
   longestStreak: number;
   currentStreak: number;
   weekdayRatio: number;
@@ -59,7 +59,7 @@ export function getConsistencyData(events: GithubEvent[], username: string): Con
   let tempStreak = 0;
   let currentStreakCounting = true;
 
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 365; i++) {
     const dayKey = format(subDays(now, i), "yyyy-MM-dd");
     if (activeDaySet.has(dayKey)) {
       tempStreak++;
@@ -71,8 +71,9 @@ export function getConsistencyData(events: GithubEvent[], username: string): Con
     }
   }
 
+  // 52-week bar chart
   const weeklyData: { week: string; count: number }[] = [];
-  for (let w = 12; w >= 0; w--) {
+  for (let w = 51; w >= 0; w--) {
     let count = 0;
     for (let d = 0; d < 7; d++) {
       const dayKey = format(subDays(now, w * 7 + d), "yyyy-MM-dd");
@@ -84,15 +85,15 @@ export function getConsistencyData(events: GithubEvent[], username: string): Con
 
   void username;
 
-  const activeDays90 = activeDaySet.size;
+  const activeDays365 = activeDaySet.size;
   let rating: ConsistencyData["rating"];
-  if (activeDays90 >= 40) rating = "Exceptional";
-  else if (activeDays90 >= 20) rating = "Strong";
-  else if (activeDays90 >= 7) rating = "Moderate";
+  if (activeDays365 >= 120) rating = "Exceptional";
+  else if (activeDays365 >= 60) rating = "Strong";
+  else if (activeDays365 >= 20) rating = "Moderate";
   else rating = "Sporadic";
 
   return {
-    activeDays90,
+    activeDays365,
     longestStreak,
     currentStreak,
     weekdayRatio: totalCount > 0 ? weekdayCount / totalCount : 0,
@@ -150,10 +151,10 @@ export function generateExecutiveSummary(
   let collaborationScore = 0;
 
   if (consistency) {
-    activityScore = Math.min(25, Math.round((consistency.activeDays90 / 60) * 25));
+    activityScore = Math.min(25, Math.round((consistency.activeDays365 / 200) * 25));
     if (consistency.longestStreak >= 14) strengths.push(`${consistency.longestStreak}-day coding streak`);
     if (consistency.rating === "Exceptional" || consistency.rating === "Strong") {
-      strengths.push(`${consistency.activeDays90} active days in the last 90`);
+      strengths.push(`${consistency.activeDays365} active days in the past year`);
     } else if (consistency.rating === "Sporadic") {
       concerns.push("Infrequent public contribution activity");
     }
@@ -225,6 +226,7 @@ export function generateExecutiveSummary(
   const headline = buildHeadline(profile, topLang, totalStars, followers, yearsActive, consistency);
   const summaryParagraph = buildParagraph(profile, ownedRepos, totalStars, consistency, collaboration, topLang, yearsActive);
 
+  void events;
   return { overallScore, verdict, verdictColor, headline, summaryParagraph, strengths, concerns };
 }
 
@@ -280,15 +282,15 @@ function buildParagraph(
   if (consistency) {
     if (consistency.rating === "Exceptional" || consistency.rating === "Strong") {
       sentences.push(
-        `Their contribution history shows ${consistency.activeDays90} active days in the past 90, with a longest coding streak of ${consistency.longestStreak} days — indicative of disciplined, consistent engineering habits.`,
+        `Their contribution history shows ${consistency.activeDays365} active days in the past 12 months, with a longest coding streak of ${consistency.longestStreak} days — indicative of disciplined, consistent engineering habits.`,
       );
     } else if (consistency.rating === "Moderate") {
       sentences.push(
-        `They show moderate contribution activity with ${consistency.activeDays90} active days in the past 90 days, suggesting periodic rather than daily engagement.`,
+        `They show moderate contribution activity with ${consistency.activeDays365} active days over the past year, suggesting periodic rather than daily engagement.`,
       );
     } else {
       sentences.push(
-        `Public contribution activity is sparse, with only ${consistency.activeDays90} active days in the last 90, though private work may not be reflected here.`,
+        `Public contribution activity is sparse, with only ${consistency.activeDays365} active days in the past 12 months, though private work may not be reflected here.`,
       );
     }
   }
@@ -298,7 +300,7 @@ function buildParagraph(
     if (collaboration.crossRepoEvents > 0) parts.push(`${collaboration.crossRepoEvents} cross-repository contributions`);
     if (collaboration.prReviewEvents > 0) parts.push(`${collaboration.prReviewEvents} PR reviews`);
     if (parts.length > 0) {
-      sentences.push(`Collaboration signals are ${collaboration.rating.toLowerCase()}: ${parts.join(" and ")} in the last 90 days.`);
+      sentences.push(`Collaboration signals are ${collaboration.rating.toLowerCase()}: ${parts.join(" and ")} in the available event window.`);
     }
   }
 

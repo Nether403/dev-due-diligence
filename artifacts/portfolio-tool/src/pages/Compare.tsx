@@ -110,7 +110,7 @@ function CompareColumn({ username, rank }: ColumnProps) {
         {/* Key metrics */}
         <div className="space-y-2.5">
           <MetricRow icon={<Star className="w-4 h-4 text-yellow-400" />} label="Total Stars" value={totalStars.toLocaleString()} />
-          <MetricRow icon={<Activity className="w-4 h-4 text-blue-400" />} label="Active Days (90d)" value={consistency ? `${consistency.activeDays90}` : "—"} />
+          <MetricRow icon={<Activity className="w-4 h-4 text-blue-400" />} label="Active Days (1yr)" value={consistency ? `${consistency.activeDays365}` : "—"} />
           <MetricRow icon={<Flame className="w-4 h-4 text-orange-400" />} label="Best Streak" value={consistency ? `${consistency.longestStreak} days` : "—"} />
           <MetricRow icon={<Users className="w-4 h-4 text-purple-400" />} label="Collaboration" value={collaboration?.rating ?? "—"} />
           <MetricRow icon={<Code2 className="w-4 h-4 text-emerald-400" />} label="Public Repos" value={`${p.public_repos}`} />

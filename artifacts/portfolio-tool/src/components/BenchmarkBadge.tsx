@@ -12,6 +12,7 @@ interface Props {
   overallScore: number;
 }
 
+
 function percentileLabel(pct: number): string {
   if (pct >= 95) return "top 5%";
   if (pct >= 90) return "top 10%";

@@ -82,10 +82,10 @@ export function getTopLanguages(repos: GithubRepo[]): LanguageStat[] {
 }
 
 export function getActivityData(events: GithubEvent[]) {
-  const days = 90;
+  const days = 365;
   const data: Record<string, number> = {};
   
-  // Initialize last 90 days
+  // Initialize last 365 days
   for (let i = days - 1; i >= 0; i--) {
     data[format(subDays(new Date(), i), 'MMM dd')] = 0;
   }

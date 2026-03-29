@@ -114,13 +114,19 @@ router.get("/github/repos/:username", async (req, res) => {
 router.get("/github/events/:username", async (req, res) => {
   const { username } = req.params;
   try {
-    const response = await fetch(
-      `${GITHUB_API}/users/${username}/events/public?per_page=100`,
-      { headers: githubHeaders },
+    const pages = await Promise.all(
+      [1, 2, 3].map((page) =>
+        fetch(`${GITHUB_API}/users/${username}/events/public?per_page=100&page=${page}`, {
+          headers: githubHeaders,
+        })
+      ),
     );
-    if (handleGithubStatus(response.status, req, res)) return;
-    const data = await response.json();
-    res.json(data);
+    if (handleGithubStatus(pages[0].status, req, res)) return;
+    const results = await Promise.all(
+      pages.filter((r) => r.ok).map((r) => r.json()),
+    );
+    const events = (results as unknown[][]).flat();
+    res.json(events);
   } catch (err) {
     req.log.error({ err }, "Failed to fetch GitHub events");
     res.status(502).json({ error: "Failed to reach GitHub API" });
